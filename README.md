@@ -6,21 +6,19 @@ Prof. Raúl E. Sánchez Yáñez · Exercise 1130.
 ## Team
 | Member | Role | GitHub |
 |---|---|---|
-| María Isabel Rocha Vargas | Features + coordinación de entrega | @USER1 |
-| Angel Rafael Lopez Hernandez | Features + figuras/slides | @USER2 |
-| Jessica Almendra Cervera Martinez | MLP + métricas/ensayo | @USER3 |
-| Rodolfo Antonio Ponce de León Alvarez | MLP + formato IEEE | @USER4 |
+| María Isabel Rocha Vargas | Features + coordinación de entrega | Isa-Rocha31415|
+| Angel Rafael Lopez Hernandez | Features | AngelRafaelLopezHernandez|
+| Jessica Almendra Cervera Martinez | Model | @USER3 |
+| Rodolfo Antonio Ponce de León Alvarez | Model| @USER4 |
 
 ## Pipeline
 audio → mono 22.05 kHz (≤30 s) → STFT (Hamming) → MFCC(13)+centroid+rolloff
 → stats (mean/std/min/max) → vector 1D (60) → StandardScaler → **MLP** → 4 clases
 
 ## Quickstart
-    python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+    conda create -n instrument-mlp  python=3.11  
     pip install -r requirements.txt
-    python scripts/extract_features.py --selftest       # no necesita el dataset
-    # Descarga (~7.25 GB): kaggle datasets download -d soumendraprasad/musical-instruments-sound-dataset -p data/raw --unzip
-    python scripts/extract_features.py --strict         # genera data/processed/*.csv
+
 
 ## Issues / Project board
 GitHub no importa CSV nativamente; usar el importador (requiere `gh auth login`):
