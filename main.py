@@ -59,6 +59,7 @@ SPLITS: dict[str, tuple[str, str]] = {
 }
 
 
+
 def ensure_project_structure() -> None:
     """Create the output directories required by the contract.
 
