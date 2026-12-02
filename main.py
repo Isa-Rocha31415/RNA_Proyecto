@@ -36,6 +36,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from scripts.extract_features import (  # noqa: E402
     AudioLoadError,
+    SR,
     compute_mfcc,
     load_audio,
 )
