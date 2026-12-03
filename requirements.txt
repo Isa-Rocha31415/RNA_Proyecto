@@ -1,4 +1,5 @@
 librosa==0.11.0
+soxr>=0.3
 soundfile>=0.13
 numpy>=1.26,<2.3
 numba>=0.61
@@ -6,3 +7,5 @@ pandas>=2.2
 scikit-learn>=1.5
 matplotlib>=3.9
 joblib>=1.4
+kagglehub>=0.3
+pytest>=8
