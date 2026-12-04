@@ -8,6 +8,8 @@ Implemented stages
 #1  Repository structure (``data/processed/`` and ``models/``)
 #7  ``load_audio``: mono, 22 050 Hz, maximum 30 s, minimum 0.5 s
 #8  MFCC: 13 coefficients with a Hamming window and the contract parameters
+#9  Spectral centroid and 85% rolloff
+#12 Temporal aggregation of the 15 descriptors into 60 features
 
 Pending stages
 --------------
@@ -29,6 +31,7 @@ import argparse
 import csv
 import sys
 from pathlib import Path
+import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -39,6 +42,8 @@ from scripts.extract_features import (  # noqa: E402
     SR,
     compute_mfcc,
     load_audio,
+    compute_centroid_and_rolloff,
+    compute_mean_std_min_and_max,
 )
 
 # Contract paths (§0 and §5).  Keep them relative to the repository root so
@@ -56,6 +61,23 @@ MLP_PATH = MODELS_ROOT / "mlp.joblib"
 SPLITS: dict[str, tuple[str, str]] = {
     "train": ("Metadata_Train.csv", "Train_submission"),
     "test": ("Metadata_Test.csv", "Test_submission"),
+}
+
+LABEL_NAME = {
+    "guitar": (0, "guitar"),
+    "guitar_sound": (0, "guitar"),
+    "sound_guiatr": (0, "guitar"),
+    "sound_guitar": (0, "guitar"),
+    "drum": (1, "drum"),
+    "drum_souund": (1, "drum"),
+    "sound_drum": (1, "drum"),
+    "drum_sound": (1, "drum"),
+    "violin": (2, "violin"),
+    "violin_sound": (2, "violin"),
+    "sound_violin": (2, "violin"),
+    "piano": (3, "piano"),
+    "piano_sound": (3, "piano"),
+    "sound_piano": (3, "piano"),
 }
 
 
@@ -168,6 +190,7 @@ def process_split(
 
     processed = 0
     rejected = 0
+    records = []
 
     for row in selected_rows:
         filename = (row.get("FileName") or "").strip()
@@ -186,9 +209,37 @@ def process_split(
 
         # issue #7 (closed): load_audio.
         # issue #8 (closed): compute_mfcc.
+        # issue #9
+        # issue #10
+        # issue #12
         try:
             y, sr = load_audio(matches[0])
             mfcc = compute_mfcc(y, sr)
+            centroid, rolloff = compute_centroid_and_rolloff(y, sr)
+
+            label, label_name = LABEL_NAME[raw_class.lower()]
+            features: dict[str, object] = {
+                "filename": filename,
+                "label": label,
+                "label_name": label_name,
+            }
+
+            for index, coefficient in enumerate(mfcc, start=1):
+                mean, std, mini, maxi = compute_mean_std_min_and_max(coefficient)
+                prefix = f"mfcc_{index:02d}"
+                features[f"{prefix}_mean"] = mean
+                features[f"{prefix}_std"] = std
+                features[f"{prefix}_min"] = mini
+                features[f"{prefix}_max"] = maxi
+
+            for name, values in (("centroid", centroid), ("rolloff", rolloff)):
+                mean, std, mini, maxi = compute_mean_std_min_and_max(values)
+                features[f"{name}_mean"] = mean
+                features[f"{name}_std"] = std
+                features[f"{name}_min"] = mini
+                features[f"{name}_max"] = maxi
+
+            records.append(features)
         except AudioLoadError as exc:
             print(f"[{split}] REJECT {filename!r}: {exc.reason} ({exc.detail})")
             rejected += 1
@@ -199,13 +250,16 @@ def process_split(
             duration = y.size / sr
             print(
                 f"[{split}] {raw_class:14s} {filename[:52]:52s} "
-                f"{duration:6.2f}s  MFCC={mfcc.shape}"
+                f"{duration:6.2f}s  MFCC={mfcc.shape} Centroid={centroid.shape} Rolloff={rolloff.shape}"
             )
+    df = pd.DataFrame(records)
 
     print(
         f"[{split}] processed={processed} "
         f"rejected={rejected} selected={len(selected_rows)}"
     )
+    path = FEATURES_TEST if split == "test" else FEATURES_TRAIN
+    df.to_csv(path, index=False)
     return processed, rejected
 
 

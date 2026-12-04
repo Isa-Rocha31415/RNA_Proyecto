@@ -37,6 +37,8 @@ __all__ = [
     "RES_TYPE",
     "load_audio",
     "compute_mfcc",
+    "compute_centroid_and_rolloff",
+    "compute_mean_std_min_and_max"
 ]
 
 
@@ -206,3 +208,58 @@ def compute_mfcc(y: np.ndarray, sr: int = SR) -> np.ndarray:
         )
 
     return mfcc
+
+
+def compute_stft(y: np.ndarray, sr: int = SR) -> np.ndarray:
+    """Return the magnitude STFT specified by contract v1.0."""
+    if sr != SR:
+        raise ValueError(f"contract v1.0 requires sr={SR}, got {sr}")
+
+    y = np.asarray(y)
+    if y.ndim != 1:
+        raise ValueError(f"y must be 1-D, got shape {y.shape}")
+    if y.size == 0:
+        raise ValueError("y must not be empty")
+    if not np.isfinite(y).all():
+        raise ValueError("y contains NaN or Inf")
+
+    sftf = librosa.stft(
+        y=y,
+        n_fft=N_FFT,
+        hop_length=HOP_LENGTH,
+        win_length=WIN_LENGTH,
+        window=WINDOW,
+        center=True,
+        pad_mode="constant",
+    )
+    sftf = np.abs(sftf)
+    return sftf
+
+def compute_centroid_and_rolloff(
+    y: np.ndarray, sr: int = SR
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute spectral centroid and 85% rolloff from the STFT magnitude."""
+    if sr != SR:
+        raise ValueError(f"contract v1.0 requires sr={SR}, got {sr}")
+    sftf = compute_stft(y, sr)
+    centroid = librosa.feature.spectral_centroid(S=sftf, sr=sr, freq=None)[0]
+    rolloff = librosa.feature.spectral_rolloff(
+        S=sftf, sr=sr, freq=None, roll_percent=0.85
+    )[0]
+    return centroid, rolloff
+
+def compute_mean_std_min_and_max(
+    y: np.ndarray,
+) -> tuple[np.float64, np.float64, np.float64, np.float64]:
+    """Return population mean/std and extrema as float64 values."""
+    y = np.asarray(y)
+    if y.size == 0:
+        raise ValueError("y must not be empty")
+    if not np.isfinite(y).all():
+        raise ValueError("y contains NaN or Inf")
+
+    mean = np.float64(np.mean(y, dtype=np.float64))
+    std = np.float64(np.std(y, dtype=np.float64, ddof=0))
+    mini = np.float64(np.min(y))
+    maxi = np.float64(np.max(y))
+    return mean, std, mini, maxi
