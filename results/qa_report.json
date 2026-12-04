@@ -1,0 +1,98 @@
+{
+  "contract_version": "1.1",
+  "generated_at_utc": "2026-12-04T06:45:32.379246+00:00",
+  "overall": "FAIL",
+  "feature_names_sha256": "9fa18b2a383895d1efe394f77176c860480dffb30f4c306593033f229cae3528",
+  "checks": [
+    {
+      "name": "QA-01 counts",
+      "status": "PASS",
+      "detail": "train: rows=2628 (expected 2628); by_class={'drum': 700, 'violin': 700, 'guitar': 700, 'piano': 528}"
+    },
+    {
+      "name": "QA-02 metadata",
+      "status": "PASS",
+      "detail": "train: filename_unique=True; labels_known=True"
+    },
+    {
+      "name": "QA-03 schema",
+      "status": "PASS",
+      "detail": "train: n_cols=63 (expected 63); header_matches=True"
+    },
+    {
+      "name": "QA-04 types",
+      "status": "PASS",
+      "detail": "train: label_int=True; label_name_str=True; features_float64=True"
+    },
+    {
+      "name": "QA-05 finiteness",
+      "status": "PASS",
+      "detail": "train: finite=True; non_empty=True"
+    },
+    {
+      "name": "QA-08 names/hash",
+      "status": "PASS",
+      "detail": "train: feature_order_ok=True; sha256_match=True"
+    },
+    {
+      "name": "QA-01 counts",
+      "status": "PASS",
+      "detail": "test: rows=80 (expected 80); by_class={'drum': 20, 'piano': 20, 'violin': 20, 'guitar': 20}"
+    },
+    {
+      "name": "QA-02 metadata",
+      "status": "PASS",
+      "detail": "test: filename_unique=True; labels_known=True"
+    },
+    {
+      "name": "QA-03 schema",
+      "status": "PASS",
+      "detail": "test: n_cols=63 (expected 63); header_matches=True"
+    },
+    {
+      "name": "QA-04 types",
+      "status": "PASS",
+      "detail": "test: label_int=True; label_name_str=True; features_float64=True"
+    },
+    {
+      "name": "QA-05 finiteness",
+      "status": "PASS",
+      "detail": "test: finite=True; non_empty=True"
+    },
+    {
+      "name": "QA-08 names/hash",
+      "status": "PASS",
+      "detail": "test: feature_order_ok=True; sha256_match=True"
+    },
+    {
+      "name": "QA-06 duplicates",
+      "status": "FAIL",
+      "detail": "dup_fn train/test=0/0; exact_dup=0/0; filename_overlap=3; byte_overlap=DEFERRED (use --full)"
+    },
+    {
+      "name": "QA-07 constant columns",
+      "status": "PASS",
+      "detail": "constant_in_train=0; constant_in_test=0"
+    },
+    {
+      "name": "QA-09 manifest",
+      "status": "PASS",
+      "detail": "contract=True; hash=True; train: published=True rejected=0 counts_match=True; test: published=True rejected=0 counts_match=True; full §5.2 schema fields missing (WARN)"
+    },
+    {
+      "name": "QA-10 determinism",
+      "status": "DEFERRED",
+      "detail": "re-run extraction and compare features_*.csv hashes manually"
+    },
+    {
+      "name": "QA-11 ranges",
+      "status": "PASS",
+      "detail": "centroid/rolloff within [0, 11025.0] Hz in both splits"
+    },
+    {
+      "name": "QA-12 model",
+      "status": "DEFERRED",
+      "detail": "scaler.joblib / mlp.joblib not trained yet (model team)"
+    }
+  ]
+}

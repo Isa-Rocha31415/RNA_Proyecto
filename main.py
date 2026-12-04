@@ -381,6 +381,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--one-per-class", action="store_true")
     parser.add_argument("--class-name", default=None, metavar="TEXT")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument(
+        "--qa",
+        action="store_true",
+        help="Run the dataset QA on the published CSVs and exit.",
+    )
     return parser
 
 
@@ -433,6 +438,9 @@ def run_pipeline(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.qa:
+        from scripts.qa_dataset import run_qa
+        return run_qa(full=False, verbose=not args.quiet)
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be a positive integer")
     return run_pipeline(args)
