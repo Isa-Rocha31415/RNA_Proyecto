@@ -7,6 +7,9 @@ import joblib
 import numpy as np
 import pandas as pd
 import torch
+import hashlib
+import json
+from collections import Counter
 
 from sklearn.metrics import (
     accuracy_score,
@@ -31,6 +34,17 @@ FEATURES_TRAIN = PROJECT_ROOT / "data" / "processed" / "features_train.csv"
 FEATURES_TEST = PROJECT_ROOT / "data" / "processed" / "features_test.csv"
 SCALER_PATH = PROJECT_ROOT / "models" / "scaler.joblib"
 MLP_PATH = PROJECT_ROOT / "models" / "mlp.joblib"
+
+from scripts.extract_features import (
+    CSV_COLUMNS,
+    FEATURE_NAMES,
+    FEATURE_NAMES_SHA256,
+    LABEL_NAMES,
+)
+
+EXTRACTION_MANIFEST = PROJECT_ROOT / "data" / "processed" / "extraction_manifest.json"
+EXPECTED_ROWS = {"train": 2628, "test": 80}
+EXPECTED_TRAIN_COUNTS = {"guitar": 700, "drum": 700, "violin": 700, "piano": 528}
 
 
 def load_split_csv(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -62,6 +76,64 @@ def evaluate_split(name: str, y_true: np.ndarray, y_pred: np.ndarray) -> dict[st
     print("Matriz de confusión:\n", np.array(metrics["confusion_matrix"]))
     return metrics
 
+# issue 19: verificar que el manifiesto exista, coincida en hash y esté publicado
+def verify_manifest(split: str) -> None:
+    """Verifica que el manifiesto exista, coincida en hash y esté publicado."""
+    if not EXTRACTION_MANIFEST.is_file():
+        raise FileNotFoundError(f"Falta el manifiesto del contrato: {EXTRACTION_MANIFEST}")
+
+    manifest = json.loads(EXTRACTION_MANIFEST.read_text(encoding="utf-8"))
+    if manifest.get("feature_names_sha256") != FEATURE_NAMES_SHA256:
+        raise ValueError("El SHA-256 de FEATURE_NAMES en el manifiesto no coincide con el contrato.")
+
+    split_info = manifest.get(split)
+    if not split_info or not split_info.get("published"):
+        raise ValueError(f"El split '{split}' no figura como publicado en {EXTRACTION_MANIFEST.name}.")
+
+def load_verified_split(path: Path, split: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Carga un CSV de características y verifica automáticamente el contrato (issue #19)."""
+    if not path.is_file():
+        raise FileNotFoundError(f"No se encontró el archivo del split '{split}': {path}")
+
+    verify_manifest(split)
+
+    df = pd.read_csv(path)
+
+    if tuple(df.columns) != CSV_COLUMNS:
+        raise ValueError(f"[{split}] Las columnas del CSV no coinciden con CSV_COLUMNS del contrato.")
+
+    # numero de filas esperado
+    expected_n = EXPECTED_ROWS[split]
+    if len(df) != expected_n:
+        raise ValueError(f"[{split}] Se esperaban {expected_n} filas, pero hay {len(df)}.")
+
+    # nombnres de archivo nulos o duplicados
+    if df["filename"].isna().any() or df["filename"].duplicated().any():
+        raise ValueError(f"[{split}] Hay nombres de archivo nulos o duplicados.")
+
+    # etiquetas válidas y consistencia entre 'label' y 'label_name'
+    valid_labels = set(range(len(LABEL_NAMES)))
+    if not set(df["label"].unique()).issubset(valid_labels):
+        raise ValueError(f"[{split}] Se encontraron etiquetas fuera de {valid_labels}.")
+
+    expected_names = df["label"].map(lambda idx: LABEL_NAMES[int(idx)])
+    if not (df["label_name"] == expected_names).all():
+        raise ValueError(f"[{split}] Inconsistencia entre 'label' y 'label_name'.")
+
+    # conteo por clase en el split de entrenamiento
+    if split == "train":
+        counts = dict(Counter(df["label_name"]))
+        if counts != EXPECTED_TRAIN_COUNTS:
+            raise ValueError(f"[train] Conteo por clase {counts} != {EXPECTED_TRAIN_COUNTS}.")
+
+    # características NaN o Inf
+    X = df[list(FEATURE_NAMES)].to_numpy(dtype=np.float32)
+    if not np.isfinite(X).all():
+        raise ValueError(f"[{split}] Las características contienen valores NaN o Inf.")
+
+    y = df["label"].to_numpy(dtype=np.int64)
+    filenames = df["filename"].to_numpy(dtype=str)
+    return X, y, filenames
 
 def train_and_evaluate(
     *,
@@ -78,8 +150,8 @@ def train_and_evaluate(
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     # issue 20: cargar datos de FEATURES_TRAIN y FEATURES_TEST, dividir FEATURES_TRAIN en train/val (85%/15%) con stratify=y_full y random_state=seed
-    X_full, y_full = load_split_csv(FEATURES_TRAIN)
-    X_test, y_test = load_split_csv(FEATURES_TEST)
+    X_full, y_full, _ = load_verified_split(FEATURES_TRAIN, "train")
+    X_test, y_test, test_filenames = load_verified_split(FEATURES_TEST, "test")
 
     X_train, X_val, y_train, y_val = train_test_split(
         X_full, y_full, test_size=0.15, stratify=y_full, random_state=seed
@@ -135,7 +207,7 @@ def train_and_evaluate(
 
     model.load_state_dict(best_state)
 
-    # issues 26 a 18: Evaluación en validación y test oficial
+    # issues 26 a 28: Evaluación en validación y test oficial
     val_metrics = evaluate_split("Validación (15%)", y_val, predict(model, X_val_s, device))
     test_metrics = evaluate_split("Test oficial (80 audios)", y_test, predict(model, X_test_s, device))
 
@@ -159,7 +231,6 @@ def train_and_evaluate(
         MLP_PATH,
     )
     print(f"\nModelo guardado en: {MLP_PATH}")
-
 
 if __name__ == "__main__":
     train_and_evaluate()

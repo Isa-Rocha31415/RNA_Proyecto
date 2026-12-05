@@ -405,14 +405,13 @@ def run_pipeline(args: argparse.Namespace) -> int:
     # ------------------------------------------------------------------
     # Feature stage closed: #9 #10 #12 in scripts/extract_features.py,
     # #13 #14 in this file (v1.1 multi-criteria train labels).
-    # #20, #21, #22, #23, #25, #26, #30 in scripts/train_mlp.py. 
+    # #19, #20, #21, #22, #23, #25, #26, #30 in scripts/train_mlp.py. 
     # #27 still needs grafics.
     # #30 since scaler is saved separately, the model is saved with its configuration in a single joblib file.
     # Pending:
     # issue #15 - QA: NaN/Inf, duplicate filenames, constant columns, hashes.
     # issue #17 - feature figures by class for the report.
     # issue #18 - extractor self-test with synthetic audio.
-    # issue #19 - full data loader + automatic contract verification.
     # issue #24 - hyperparameter search (layers, lr, dropout, batch).
     # issue #29 - error analysis: confused pairs and example files.
     #
