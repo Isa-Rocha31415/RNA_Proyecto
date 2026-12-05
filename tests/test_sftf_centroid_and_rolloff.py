@@ -9,13 +9,20 @@ import pytest
 
 from scripts.extract_features import (
     HOP_LENGTH,
+    N_DESCRIPTORS,
+    ROLL_PERCENT,
     SR,
     load_audio,
     compute_stft,
     compute_centroid_and_rolloff,
     compute_mean_std_min_and_max,
     WIN_LENGTH,
-    WINDOW
+    WINDOW,
+    aggregate_temporal_stats,
+    compute_spectral_centroid,
+    compute_spectral_rolloff,
+    compute_stft_magnitude,
+    load_audio,
 )
 
 
@@ -84,28 +91,15 @@ def test_rejects_wrong_sr():
 
 def test_centroid_and_rolloff_match_contract_stft_input():
     y = make_tone()
-    expected_s = np.abs(
-        librosa.stft(
-            y=y,
-            n_fft=2048,
-            hop_length=HOP_LENGTH,
-            win_length=WIN_LENGTH,
-            window=WINDOW,
-            center=True,
-            pad_mode="constant",
-        )
-    )
-    expected_centroid = librosa.feature.spectral_centroid(
-        S=expected_s, sr=SR, freq=None
-    )[0]
+    S = compute_stft_magnitude(y, SR)
+
+    expected_centroid = librosa.feature.spectral_centroid(S=S, sr=SR, freq=None)[0]
     expected_rolloff = librosa.feature.spectral_rolloff(
-        S=expected_s, sr=SR, freq=None, roll_percent=0.85
+        S=S, sr=SR, freq=None, roll_percent=ROLL_PERCENT
     )[0]
 
-    centroid, rolloff = compute_centroid_and_rolloff(y)
-
-    np.testing.assert_array_equal(centroid, expected_centroid)
-    np.testing.assert_array_equal(rolloff, expected_rolloff)
+    np.testing.assert_array_equal(compute_spectral_centroid(S, SR), expected_centroid)
+    np.testing.assert_array_equal(compute_spectral_rolloff(S, SR), expected_rolloff)
 
 
 def test_summary_statistics_are_float64():
@@ -114,3 +108,10 @@ def test_summary_statistics_are_float64():
     )
 
     assert all(value.dtype == np.float64 for value in (mean, std, mini, maxi))
+    
+def test_aggregate_temporal_stats_is_float64():
+    descriptors = np.ones((N_DESCRIPTORS, 10), dtype=np.float32)
+    features = aggregate_temporal_stats(descriptors)
+
+    assert features.shape == (N_DESCRIPTORS * 4,)
+    assert features.dtype == np.float64

@@ -14,6 +14,8 @@ Examples
     python main.py
     python main.py --split test
     python main.py --split train --quiet
+    
+    python -m scripts.train_mlp
 """
 from __future__ import annotations
 
@@ -39,16 +41,6 @@ from scripts.extract_features import (  # noqa: E402
     label_from_class,
     load_audio,
     write_features_csv,
-)
-
-from models.scaler import (
-    scale_features,
-    load_or_create_scaler
-    )
-
-from models.mlp import (
-    MLP,
-    get_device
 )
 
 RAW_ROOT = PROJECT_ROOT / "dataset" / "data"
@@ -415,22 +407,15 @@ def run_pipeline(args: argparse.Namespace) -> int:
     # ------------------------------------------------------------------
     # Feature stage closed: #9 #10 #12 in scripts/extract_features.py,
     # #13 #14 in this file (v1.1 multi-criteria train labels).
+    # #19, #20, #21, #22, #23, #25, #26, #30 in scripts/train_mlp.py. 
+    # #27 still needs grafics.
+    # #30 since scaler is saved separately, the model is saved with its configuration in a single joblib file.
     # Pending:
     # issue #15 - QA: NaN/Inf, duplicate filenames, constant columns, hashes.
     # issue #17 - feature figures by class for the report.
     # issue #18 - extractor self-test with synthetic audio.
-    # issue #19 - full data loader + automatic contract verification.
-    # issue #20 - stratified 85/15 train/validation split (random_state=42).
-    # issue #21 - StandardScaler fit only on train -> MODELS_ROOT/scaler.joblib.
-    # issue #22 - baseline MLP architecture and loss.
-    # issue #23 - training loop: Adam, epochs, early stopping.
     # issue #24 - hyperparameter search (layers, lr, dropout, batch).
-    # issue #25 - imbalance handling with compute_sample_weight("balanced").
-    # issue #26 - metrics: accuracy, precision, recall, macro-F1.
-    # issue #27 - confusion matrices for validation and test.
-    # issue #28 - final evaluation on the official 80-file test set.
     # issue #29 - error analysis: confused pairs and example files.
-    # issue #30 - persist model + scaler + training config -> MLP_PATH.
     #
     # Contract outputs already reserved above:
     #   FEATURES_TRAIN, FEATURES_TEST, EXTRACTION_MANIFEST,
@@ -439,20 +424,6 @@ def run_pipeline(args: argparse.Namespace) -> int:
     # ------------------------------------------------------------------
     return 0 if total_rejected == 0 and total_processed > 0 else 1
 
-
-
-def train_mlp(X_train, y_train, X_test, y_val, scaler_path=SCALER_PATH):
-    # The DataLoader should be here
-
-    scaler = load_or_create_scaler(X_train, scaler_path)
-
-    X_train_scaled = scaler.transform(X_train)
-    X_test_scaled = scaler.transform(X_test)
-
-    device = get_device()
-    model = MLP().to(device)
-
-    criterion = nn.CrossEntropyLoss()
 
 
 
