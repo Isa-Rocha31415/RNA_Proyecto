@@ -25,6 +25,8 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+import pandas as pd
+from torch import nn
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:

@@ -1,0 +1,54 @@
+{
+  "contract_version": "1.1",
+  "feature_names_sha256": "9fa18b2a383895d1efe394f77176c860480dffb30f4c306593033f229cae3528",
+  "train": {
+    "processed": 0,
+    "rejected": 2628,
+    "published": false,
+    "per_class": {},
+    "metadata_crosscheck": {
+      "metadata_rows": 2629,
+      "folder_rows": 2628,
+      "files_without_metadata_row": 700,
+      "files_without_metadata_row_examples": [
+        "0_emil-telmanyi_bwv1001.wav",
+        "0_emil-telmanyi_bwv1002.wav",
+        "0_emil-telmanyi_bwv1003.wav",
+        "0_emil-telmanyi_bwv1004.wav",
+        "0_emil-telmanyi_bwv1005.wav",
+        "0_emil-telmanyi_bwv1006.wav",
+        "0_john-garner_bwv1002_mov1.wav",
+        "0_john-garner_bwv1002_mov2.wav",
+        "0_john-garner_bwv1002_mov3.wav",
+        "0_john-garner_bwv1002_mov4.wav"
+      ],
+      "duplicated_metadata_filenames": 700,
+      "duplicated_metadata_filenames_examples": [
+        "04-47367.wav",
+        "046578_tribal-drum-rhythms-03wav-68096.wav",
+        "054399_8039s-old-school-rap-drum-loop-80433.wav",
+        "056514_drum-40118.wav",
+        "059960_sonido2-sincopa-alta-7mp3-47316.wav",
+        "060311_rubbing-drum-sticksaif-82905.wav",
+        "065339_metal-bass-drum-90850.wav",
+        "066166_qui-c39est-qu39est-tombe-loop-t85wav-39366.wav",
+        "068320_hang-drum-2wav-80568.wav",
+        "102-bpm-boom-groove-82498.wav"
+      ],
+      "metadata_rows_without_file": 0,
+      "class_disagreements": 1228
+    }
+  },
+  "test": {
+    "processed": 80,
+    "rejected": 0,
+    "published": true,
+    "per_class": {
+      "guitar": 20,
+      "drum": 20,
+      "violin": 20,
+      "piano": 20
+    },
+    "metadata_crosscheck": null
+  }
+}
