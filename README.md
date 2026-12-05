@@ -8,7 +8,7 @@ Prof. Raúl E. Sánchez Yáñez · Exercise 1130.
 |---|---|---|
 | María Isabel Rocha Vargas | Features + coordinación de entrega | Isa-Rocha31415|
 | Angel Rafael Lopez Hernandez | Features | AngelRafaelLopezHernandez|
-| Jessica Almendra Cervera Martinez | Model | @USER3 |
+| Jessica Almendra Cervera Martinez | Model | KyuClown |
 | Rodolfo Antonio Ponce de León Alvarez | Model| @USER4 |
 
 ## Pipeline
