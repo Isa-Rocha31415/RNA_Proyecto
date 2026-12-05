@@ -197,14 +197,15 @@ Normalización del valor de `Class`:
 > string empieza con `Sound_`. Por eso se usa una tabla explícita de alias.
 > Tampoco se usa el nombre del archivo para etiquetar: `rock_1_100BPM.wav` es
 > guitarra y `phaze-giant-bass-69687.wav` es drum.
-
-- **Train:** etiqueta = `Class` de `Metadata_Train.csv` para ese `FileName`.
-- **Test:** etiqueta = `Class` de `Metadata_Test.csv` para ese `FileName`.
-- Si un `FileName` no está en el metadata o aparece duplicado: error.
-- Si `Metadata_Train.csv` no existe, el extractor falla; no se usa la carpeta
-  como fallback en v1.0.
-- `label_name` se escribe siempre en minúsculas canónicas.
-
+- **Train (v1.1):** etiqueta = clase canónica de la **carpeta contenedora inmediata**
+  del WAV (`Guitar_Sound`, `Drum_Souund`, `Violin_Sound`, `Piano_Sound`), normalizada
+  con la tabla de alias de esta sección. El árbol puede estar anidado (§1.1); solo
+  el nombre de la carpeta padre directa del WAV determina la clase.
+- `Metadata_Train.csv` **deja de ser fuente de etiquetas** y se usa únicamente como
+  cross-check: sus discrepancias (filas faltantes, `FileName` duplicados, clases en
+  desacuerdo) se registran en `extraction_manifest.json` y NUNCA causan rechazos.
+- **Test:** sin cambios — etiqueta = `Class` de `Metadata_Test.csv` para ese `FileName`.
+- Rechazos de train solo por audio (`AudioLoadError`) o carpeta padre no reconocida.
 ## 4. Features (60 columnas, orden EXACTO)
 
 15 descriptores × 4 estadísticos temporales (`mean`, `std`, `min`, `max`) = 60.
@@ -432,3 +433,14 @@ columnas “extra” al CSV v1.0.
 | Versión | Fecha | Cambio |
 |---|---|---|
 | 1.0-draft | 2026-12-02 | Revisión del borrador: rutas raw corregidas; etiquetas desde metadata y tabla de alias; parámetros exactos de carga/STFT/MFCC; lista completa de 60 features + hash; contrato del manifest y modo `--strict`; protocolo sin fuga para scaler/validación; corrección de `class_weight` → `sample_weight`; QA ampliada |
+- **Cambio (§3, §1.2):** etiquetas de train desde la carpeta contenedora inmediata;
+  `Metadata_Train.csv` degradado a cross-check registrado en el manifest.
+- **Evidencia (auditoría 2026-12-04, rama `caracteristicas`):** metadata con 2629 filas
+  (esperadas 2628); 700 `FileName` duplicados en 1401 filas (700 Sound_Drum + 700
+  Sound_Violin + 1 Sound_Piano; `loop-16247.wav` ×3, `DRUM_SOUND (51).wav` ×2); las
+  filas Sound_Violin referencian nombres de drum → 700 WAV de violín sin fila;
+  Sound_Piano con 529 filas (1 extra). Disco: 2628 WAV únicos (700/700/700/528 por
+  carpeta). Bajo v1.0: processed=1228, rejected=1401, CSV no publicado (§5.3).
+- **Impacto:** solo el path de train en `main.py`. Esquema de 60 features, orden de
+  columnas, hash `9fa18b2a…cae3528` y path de test SIN CAMBIOS. Datos raw intactos.
+  Requiere re-extracción de train + QA (#15).
