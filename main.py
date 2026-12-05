@@ -23,6 +23,8 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+import pandas as pd
+from torch import nn
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -37,6 +39,16 @@ from scripts.extract_features import (  # noqa: E402
     label_from_class,
     load_audio,
     write_features_csv,
+)
+
+from models.scaler import (
+    scale_features,
+    load_or_create_scaler
+    )
+
+from models.mlp import (
+    MLP,
+    get_device
 )
 
 RAW_ROOT = PROJECT_ROOT / "dataset" / "data"
@@ -427,6 +439,20 @@ def run_pipeline(args: argparse.Namespace) -> int:
     # ------------------------------------------------------------------
     return 0 if total_rejected == 0 and total_processed > 0 else 1
 
+
+
+def train_mlp(X_train, y_train, X_test, y_val, scaler_path=SCALER_PATH):
+    # The DataLoader should be here
+
+    scaler = load_or_create_scaler(X_train, scaler_path)
+
+    X_train_scaled = scaler.transform(X_train)
+    X_test_scaled = scaler.transform(X_test)
+
+    device = get_device()
+    model = MLP().to(device)
+
+    criterion = nn.CrossEntropyLoss()
 
 
 
