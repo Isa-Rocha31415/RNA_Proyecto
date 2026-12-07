@@ -408,7 +408,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
     # Feature stage closed: #9 #10 #12 in scripts/extract_features.py,
     # #13 #14 in this file (v1.1 multi-criteria train labels).
     # #19, #20, #21, #22, #23, #25, #26, #30 in scripts/train_mlp.py. 
-    # #27 still needs grafics.
+    # #27 training/evaluation figures in scripts/plotting.py.
     # #30 since scaler is saved separately, the model is saved with its configuration in a single joblib file.
     # Pending:
     # issue #15 - QA: NaN/Inf, duplicate filenames, constant columns, hashes.
