@@ -29,11 +29,23 @@ from scripts.extract_features import FEATURE_NAMES, LABEL_NAMES
 from scripts.mlp import MLP
 from scripts.scaler import scale_features
 
+# ==================== INICIO APORTE: GRÁFICAS ====================
+from scripts.plotting import (
+    save_confusion_matrices,
+    save_history_csv,
+    save_training_curves,
+)
+# ==================== FIN APORTE: GRÁFICAS =======================
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FEATURES_TRAIN = PROJECT_ROOT / "data" / "processed" / "features_train.csv"
 FEATURES_TEST = PROJECT_ROOT / "data" / "processed" / "features_test.csv"
 SCALER_PATH = PROJECT_ROOT / "models" / "scaler.joblib"
 MLP_PATH = PROJECT_ROOT / "models" / "mlp.joblib"
+
+# ==================== INICIO APORTE: GRÁFICAS ====================
+FIGURES_DIR = PROJECT_ROOT / "models" / "figures"
+# ==================== FIN APORTE: GRÁFICAS =======================
 
 from scripts.extract_features import (
     CSV_COLUMNS,
@@ -137,7 +149,7 @@ def load_verified_split(path: Path, split: str) -> tuple[np.ndarray, np.ndarray,
 
 def train_and_evaluate(
     *,
-    hidden: tuple[int, ...] = (128, 64),
+    hidden: tuple[int, ...] = (4,),
     p_drop: float = 0.3,
     lr: float = 1e-3,
     batch_size: int = 64,
@@ -182,6 +194,19 @@ def train_and_evaluate(
     X_val_t = torch.tensor(X_val_s, dtype=torch.float32, device=device)
     y_val_t = torch.tensor(y_val, dtype=torch.long, device=device)
 
+    # ==================== INICIO APORTE: GRÁFICAS ====================
+    # Historial por época para las curvas de pérdida/accuracy y el resumen.
+    history: dict[str, list[float]] = {
+        "train_loss": [],
+        "val_loss": [],
+        "train_acc": [],
+        "val_acc": [],
+    }
+    X_train_t = torch.tensor(X_train_s, dtype=torch.float32, device=device)
+    y_train_t = torch.tensor(y_train, dtype=torch.long, device=device)
+    w_train_t = torch.tensor(sample_weights, dtype=torch.float32, device=device)
+    # ==================== FIN APORTE: GRÁFICAS =======================
+
     for epoch in range(1, max_epochs + 1):
         model.train()
         for xb, yb, wb in train_loader:
@@ -195,6 +220,23 @@ def train_and_evaluate(
         with torch.no_grad():
             val_loss = criterion(model(X_val_t), y_val_t).mean().item()
 
+        # ==================== INICIO APORTE: GRÁFICAS ====================
+        # El modelo ya está en modo eval: se registra la pérdida (con los mismos
+        # pesos de muestra del entrenamiento) y la accuracy de train/validación.
+        with torch.no_grad():
+            train_logits = model(X_train_t)
+            train_loss = (criterion(train_logits, y_train_t) * w_train_t).mean().item()
+            train_acc = (
+                (train_logits.argmax(dim=1) == y_train_t).float().mean().item()
+            )
+            val_acc = (model(X_val_t).argmax(dim=1) == y_val_t).float().mean().item()
+
+        history["train_loss"].append(train_loss)
+        history["val_loss"].append(val_loss)
+        history["train_acc"].append(train_acc)
+        history["val_acc"].append(val_acc)
+        # ==================== FIN APORTE: GRÁFICAS =======================
+
         if val_loss < best_val_loss:
             best_val_loss = val_loss
             best_state = copy.deepcopy(model.state_dict())
@@ -207,9 +249,54 @@ def train_and_evaluate(
 
     model.load_state_dict(best_state)
 
+    # ==================== INICIO APORTE: GRÁFICAS ====================
+    # Predicciones calculadas una sola vez y reutilizadas para las métricas
+    # y las matrices de confusión.
+    val_pred = predict(model, X_val_s, device)
+    test_pred = predict(model, X_test_s, device)
+
     # issues 26 a 28: Evaluación en validación y test oficial
-    val_metrics = evaluate_split("Validación (15%)", y_val, predict(model, X_val_s, device))
-    test_metrics = evaluate_split("Test oficial (80 audios)", y_test, predict(model, X_test_s, device))
+    val_metrics = evaluate_split("Validación (15%)", y_val, val_pred)
+    test_metrics = evaluate_split("Test oficial (80 audios)", y_test, test_pred)
+
+    # Resumen de toda la evolución y figuras para el reporte.
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    best_epoch = int(np.argmin(history["val_loss"])) + 1
+    summary_metrics = {
+        "Epochs": len(history["val_loss"]),
+        "Best epoch": best_epoch,
+        "Best val loss": float(min(history["val_loss"])),
+        "Val accuracy": float(val_metrics["accuracy"]),
+        "Test accuracy": float(test_metrics["accuracy"]),
+    }
+
+    save_history_csv(history, FIGURES_DIR / "training_history.csv")
+    (FIGURES_DIR / "training_history.json").write_text(
+        json.dumps(
+            {"history": history, "summary": summary_metrics},
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    save_training_curves(history, best_epoch, FIGURES_DIR, summary_metrics)
+    save_confusion_matrices(
+        y_val,
+        val_pred,
+        LABEL_NAMES,
+        "Validation (15%)",
+        FIGURES_DIR / "confusion_matrix_validation",
+    )
+    save_confusion_matrices(
+        y_test,
+        test_pred,
+        LABEL_NAMES,
+        "Official test (80 audios)",
+        FIGURES_DIR / "confusion_matrix_test",
+    )
+    print(f"\nFiguras e historial guardados en: {FIGURES_DIR}")
+    # ==================== FIN APORTE: GRÁFICAS =======================
 
     # issue 30: guardar modelo + configuración en models/mlp.joblib
     MLP_PATH.parent.mkdir(parents=True, exist_ok=True)
